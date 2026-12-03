@@ -77,7 +77,10 @@ function drawRubber(ctx,marks,active){
 
 export function drawRace(ctx,scenery,race){
   ctx.drawImage(scenery,0,0);drawRubber(ctx,race.rubber.active,true);drawRubber(ctx,race.rubber.pending,false);
-  for(const p of race.particles){ctx.globalAlpha=p.life;ctx.fillStyle=p.kind==='dust'?'#d1bd94':'#e7c181';ctx.beginPath();ctx.arc(p.x,p.y,(.6-p.life)*9+1,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;
+  for(const p of race.particles){
+    if(p.kind==='spark'){ctx.globalAlpha=Math.min(1,p.life*3);ctx.strokeStyle='#ffe6a3';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(p.x-p.vx*.08,p.y-p.vy*.08);ctx.lineTo(p.x,p.y);ctx.stroke();}
+    else{ctx.globalAlpha=p.life;ctx.fillStyle=p.kind==='dust'?'#d1bd94':'#e7c181';ctx.beginPath();ctx.arc(p.x,p.y,(.6-p.life)*9+1,0,Math.PI*2);ctx.fill();}
+  }ctx.globalAlpha=1;
   for(const car of [...race.field].sort((a,b)=>a.id===0?1:b.id===0?-1:a.y-b.y))drawCar(ctx,car);
   if(race.state==='countdown'){
     const text=race.countdown>.4?String(Math.ceil(race.countdown-.4)):'GO';

@@ -20,6 +20,7 @@ export function makeCar(track, type=0, distance=0, lane=0) {
 export function stepCar(car, input, track, dt, rubber=null) {
   const spec=cars[car.type], n=nearest(track,car.x,car.y);
   car.offroad=n.distance>track.width/2;
+  car.roadDistance=n.distance;
   const c=Math.cos(car.angle), s=Math.sin(car.angle);
   let forward=car.vx*c+car.vy*s, side=-car.vx*s+car.vy*c;
   const drift=input.drift && Math.abs(forward)>55;

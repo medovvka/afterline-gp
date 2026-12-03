@@ -68,8 +68,9 @@ export function stepRace(race,input,dt){
       if(!car.markFrom)car.markFrom=previous;
       if(Math.hypot(car.x-car.markFrom.x,car.y-car.markFrom.y)>=6){layRubber(race.rubber,car,race.track,car.markFrom);car.markFrom={x:car.x,y:car.y};}
     }
-    if((car.offroad||car.drifting) && car.speed>45 && race.particles.length<120 && Math.floor(race.time*120)%5===0){
-      race.particles.push({x:car.x-Math.cos(car.angle)*13,y:car.y-Math.sin(car.angle)*13,vx:car.vx*.15,vy:car.vy*.15,life:.5,kind:car.offroad?'dust':'skid'});
+    const scrape=car.roadDistance>race.track.width/2-13 && car.roadDistance<race.track.width/2+4 && car.speed>75 && car.slip>.08;
+    if((car.offroad||car.drifting||scrape) && car.speed>45 && race.particles.length<120 && Math.floor(race.time*120)%5===0){
+      race.particles.push({x:car.x-Math.cos(car.angle)*13,y:car.y-Math.sin(car.angle)*13,vx:car.vx*(scrape?-.4:.15),vy:car.vy*(scrape?-.4:.15),life:scrape?.25:.5,kind:scrape?'spark':car.offroad?'dust':'skid'});
     }
   }
   resolveContacts(race.field);
