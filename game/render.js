@@ -32,7 +32,7 @@ export function makeScenery(track){
   label(ctx,'FINISH',-15,track.width/2+31,14,'#f5ead4');
   for(let row=0;row<4;row++)for(let lane=-1;lane<=1;lane+=2){ctx.strokeStyle='#ccd1c1';ctx.lineWidth=1;ctx.strokeRect(-45-row*44,lane*18-10,30,20);}
   ctx.restore();
-  label(ctx,'AFTERLINE',535,260,33,'#8a877c');label(ctx,'PROVING GROUNDS / 03',536,286,13,'#767b75');
+  label(ctx,'AFTERLINE',527,260,20,'#767b75');label(ctx,'TEST YARD / 03',530,281,11,'#767b75');
   ctx.fillStyle='#a49c8a';ctx.fillRect(550,310,86,15);ctx.fillStyle='#ded4be';ctx.fillRect(546,305,86,15);
   for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(563+i*25,313,6,0,Math.PI*2);ctx.fillStyle='#8e9a92';ctx.fill();}
   label(ctx,track.name.toUpperCase(),58,100,17,'#394f54');label(ctx,'TEST SECTOR 26',1080,630,12,'#68736d');
@@ -46,6 +46,7 @@ export function drawCar(ctx,car,scale=1){
   if(car.speed>105){ctx.strokeStyle=car.id===0?'#fff0c766':'#c7d3cd44';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(-l-3,-w);ctx.lineTo(-l-3-(car.speed-100)*.16,-w);ctx.moveTo(-l-3,w);ctx.lineTo(-l-3-(car.speed-100)*.16,w);ctx.stroke();}
   ctx.fillStyle='#17272d';ctx.fillRect(-l+2,-w-3,10,5);ctx.fillRect(-l+2,w-2,10,5);
   for(const side of [-1,1]){ctx.save();ctx.translate(l-9,side*(w+1));ctx.rotate(car.steer*.25);ctx.fillRect(-5,-2.5,10,5);ctx.restore();}
+  ctx.translate(0,Math.max(-1.5,Math.min(1.5,car.steer*car.speed*.012)));
   ctx.fillStyle=palette[car.id??0];ctx.beginPath();
   if(car.type===1){ctx.moveTo(l,-w+5);ctx.lineTo(l,w-5);ctx.lineTo(l-9,w);ctx.lineTo(-l,w-2);ctx.lineTo(-l,-w+2);ctx.lineTo(l-9,-w);}
   else if(car.type===2){ctx.moveTo(l-4,-w);ctx.lineTo(l,w-6);ctx.lineTo(l-5,w);ctx.lineTo(-l+4,w);ctx.lineTo(-l,w-5);ctx.lineTo(-l,-w+5);ctx.lineTo(-l+4,-w);}
@@ -62,6 +63,10 @@ export function drawCar(ctx,car,scale=1){
 }
 
 function drawRubber(ctx,marks,active){
+  if(active){
+    ctx.strokeStyle='#eab55218';ctx.lineWidth=32;ctx.lineCap='round';ctx.beginPath();
+    for(const m of marks){ctx.moveTo(m.x1,m.y1);ctx.lineTo(m.x2,m.y2);}ctx.stroke();
+  }
   ctx.strokeStyle=active?'#f3b54f':'#ffcf72';ctx.lineWidth=active?3.5:2.5;ctx.lineCap='butt';ctx.setLineDash(active?[]:[3,4]);
   for(const m of marks){
     const dx=m.x2-m.x1,dy=m.y2-m.y1,d=Math.hypot(dx,dy)||1,nx=-dy/d*9,ny=dx/d*9;

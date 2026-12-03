@@ -1,5 +1,5 @@
 import { tracks } from './track.js';
-import { makeRace, stepRace, raceOrder, recoverCar } from './race.js';
+import { makeRace, stepRace, raceOrder, raceProgress, recoverCar } from './race.js';
 import { makeScenery, drawRace } from './render.js';
 import { unlockAudio, updateAudio, toggleAudio, beep } from './audio.js';
 
@@ -37,7 +37,9 @@ function updateHud(){
   const order=raceOrder(race),p=race.player,position=order.indexOf(p)+1;
   $('#position').innerHTML=`${position}<small> / 8</small>`;$('#lap').innerHTML=`${Math.min(3,p.laps+1)}<small> / 3</small>`;
   $('#speed').innerHTML=`${p.finished?0:Math.round(p.speed*.8)}<small> km/h</small>`;$('#time').textContent=formatTime(p.finished?p.finishTime:race.time+p.penalty);
-  const rival=order[position===1?1:position-2];$('#gap').textContent=rival?`${position===1?'Ahead of':'Chasing'} ${rival.name}`:'Finished';
+  const rival=order[position===1?1:position-2];
+  const gap=rival?Math.abs(raceProgress(race,p)-raceProgress(race,rival))/Math.max(60,(p.speed+rival.speed)/2):0;
+  $('#gap').textContent=rival?`${position===1?'-':'+'}${gap.toFixed(1)}s est · ${rival.name}`:'Finished';
   const active=p.surface>1;$('#surface-pattern').classList.toggle('active',race.rubber.active.length>0);
   $('#surface-title').textContent=active?'GRIP · ON YOUR LINE':race.rubber.active.length?'ACTIVE RUBBER':'BUILD YOUR LINE';
   $('#surface-detail').textContent=active?'More lateral hold · same engine':`${race.rubber.pending.length} pending · ${race.rubber.active.length} active segments`;
@@ -53,7 +55,7 @@ function updateHud(){
   }
 }
 function frame(now){
-  const elapsed=Math.min(.1,(now-last)/1000);last=now;frameTimes.push(elapsed*1000);if(frameTimes.length>600)frameTimes.shift();
+  const frameMs=now-last,elapsed=Math.min(.1,frameMs/1000);last=now;frameTimes.push(frameMs);if(frameTimes.length>600)frameTimes.shift();
   if(mode==='race'){
     accumulator+=elapsed;
     while(accumulator>=dt){stepRace(race,{throttle:+(keys.has('KeyW')||keys.has('ArrowUp')),brake:+(keys.has('KeyS')||keys.has('ArrowDown')),

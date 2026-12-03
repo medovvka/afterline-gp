@@ -13,7 +13,7 @@ export function makeCar(track, type=0, distance=0, lane=0) {
   const p=atDistance(track,distance);
   return { x:p.x-Math.sin(p.angle)*lane, y:p.y+Math.cos(p.angle)*lane, angle:p.angle,
     vx:0, vy:0, speed:0, slip:0, type, surface:1, offroad:false, s:p.s,
-    drifting:false, steer:0, gate:0, lastGate:-1, laps:0, lapTimes:[], lapStart:0,
+    drifting:false, steer:0, gate:0, lastGate:-1, laps:0, lapTimes:[], lapStart:0, lapPenaltyStart:0,
     started:false, finished:false, finishTime:null, penalty:0 };
 }
 

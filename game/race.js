@@ -1,5 +1,5 @@
 import { atDistance, nearest } from './track.js';
-import { makeCar, stepCar, aiInput, resolveContacts } from './simulation.js';
+import { makeCar, stepCar, aiInput, resolveContacts, clamp } from './simulation.js';
 import { makeRubber, layRubber, activateRubber } from './rubber.js';
 
 const names=['YOU','VESPER','BOLT','KESTREL','FLINT','SABLE','COPPER','ROOK'];
@@ -20,9 +20,9 @@ export function crossGate(car,previous,track,time){
   const completed=car.gate===0 && car.started;
   car.lastGate=car.gate;car.gate=(car.gate+1)%track.gates.length;
   if(completed){
-    car.laps++;car.lapTimes.push(time-car.lapStart);car.lapStart=time;
+    car.laps++;car.lapTimes.push(time-car.lapStart+car.penalty-car.lapPenaltyStart);car.lapStart=time;car.lapPenaltyStart=car.penalty;
     if(car.laps===3){car.finished=true;car.finishTime=time+car.penalty;}
-  }else if(!car.started){car.started=true;car.lapStart=time;}
+  }else if(!car.started){car.started=true;car.lapStart=time;car.lapPenaltyStart=car.penalty;}
   return completed;
 }
 
@@ -34,11 +34,19 @@ export function recoverCar(race,car=race.player){
   car.penalty+=3;race.recoveryCount++;race.events.push({text:'Recovered at checkpoint · +3 seconds',until:race.time+3});
 }
 
+export function raceProgress(race,car){
+  const spacing=race.track.length/race.track.gates.length;
+  const s=nearest(race.track,car.x,car.y).s;
+  if(!car.started){const d=(s-race.track.start+race.track.length*1.5)%race.track.length-race.track.length/2;return Math.min(0,d);}
+  const gate=race.track.gates[car.lastGate];
+  const since=(s-gate.s+race.track.length*1.5)%race.track.length-race.track.length/2;
+  return car.laps*race.track.length+car.lastGate*spacing+clamp(since,0,spacing);
+}
+
 export function raceOrder(race){
   return [...race.field].sort((a,b)=>{
     if(a.finished||b.finished)return a.finished&&b.finished?a.finishTime-b.finishTime:a.finished?-1:1;
-    const progress=car=>car.laps*race.track.length+(car.started?((nearest(race.track,car.x,car.y).s-race.track.start+race.track.length)%race.track.length):-100);
-    return progress(b)-progress(a);
+    return raceProgress(race,b)-raceProgress(race,a);
   });
 }
 
@@ -50,6 +58,7 @@ export function stepRace(race,input,dt){
     return;
   }
   race.time+=dt;
+  const previousPositions=race.field.map(car=>({x:car.x,y:car.y}));
   for(const car of race.field){
     if(car.finished)continue;
     const previous={x:car.x,y:car.y};
@@ -59,16 +68,19 @@ export function stepRace(race,input,dt){
       if(!car.markFrom)car.markFrom=previous;
       if(Math.hypot(car.x-car.markFrom.x,car.y-car.markFrom.y)>=6){layRubber(race.rubber,car,race.track,car.markFrom);car.markFrom={x:car.x,y:car.y};}
     }
-    if(crossGate(car,previous,race.track,race.time) && car.id===0){
-      const count=activateRubber(race.rubber);
-      race.events.push({text:count?`${count} rubber segments cured · Your line now has more grip`:'Lap complete · Brake early, exit clean',until:race.time+4});
-    }
-    if(car.finished){race.finishOrder.push(car.id);if(car.id===0){race.state='finishing';race.finishDeadline=race.time+40;}}
     if((car.offroad||car.drifting) && car.speed>45 && race.particles.length<120 && Math.floor(race.time*120)%5===0){
       race.particles.push({x:car.x-Math.cos(car.angle)*13,y:car.y-Math.sin(car.angle)*13,vx:car.vx*.15,vy:car.vy*.15,life:.5,kind:car.offroad?'dust':'skid'});
     }
   }
   resolveContacts(race.field);
+  for(const car of race.field){
+    if(car.finished)continue;
+    if(crossGate(car,previousPositions[car.id],race.track,race.time) && car.id===0){
+      const count=activateRubber(race.rubber);
+      race.events.push({text:count?`${count} rubber segments cured · Your line now has more grip`:'Lap complete · Brake early, exit clean',until:race.time+4});
+    }
+    if(car.finished){race.finishOrder.push(car.id);if(car.id===0){race.state='finishing';race.finishDeadline=race.time+40;}}
+  }
   if(race.player.finished && (race.field.every(c=>c.finished) || race.time>=race.finishDeadline))race.state='results';
   for(const p of race.particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;}race.particles=race.particles.filter(p=>p.life>0);
   race.events=race.events.filter(e=>e.until>race.time);

@@ -11,5 +11,7 @@ for(const track of tracks){
   }
   assert(race.player.finished,`${track.name}: player must finish three validated laps`);
   assert(race.field.every(c=>c.finished),`${track.name}: every physical rival must be allowed to finish`);
+  const spread=Math.max(...race.field.map(c=>c.finishTime))-Math.min(...race.field.map(c=>c.finishTime));
+  assert(spread<15,`${track.name}: field must finish within 15 seconds, observed ${spread}`);
   console.log(JSON.stringify({track:track.name,time:race.player.finishTime,fieldTimes:race.field.map(c=>c.finishTime)}));
 }
